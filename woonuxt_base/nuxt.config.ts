@@ -39,7 +39,6 @@ export default defineNuxtConfig({
         'graphql-tag',
         'reka-ui',
         'tailwind-merge',
-        'workbox-window',
       ],
     },
   },
@@ -143,7 +142,7 @@ export default defineNuxtConfig({
       addPage('product-category-page', '/product-category/:categorySlug', 'product-category/[slug].vue');
       addPage('product-category-page-pager', '/product-category/:categorySlug/page/:pageNumber', 'product-category/[slug].vue');
       addPage('order-received', '/checkout/order-received/:orderId', 'order-summary.vue');
-      addPage('order-summary', '/order-summary/:orderId', 'order-summary.vue');
+      addPage('order-summary-detail', '/order-summary/:orderId', 'order-summary.vue');
     },
   },
 
