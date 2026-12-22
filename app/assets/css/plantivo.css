@@ -61,3 +61,29 @@ h3,
   box-shadow: 0 12px 28px rgb(13 81 52 / 0.12);
   transform: translateY(-3px);
 }
+
+/* Plantivo overrides app.vue, so retain WooNuxt 4.34.1 image skeleton styles here. */
+@keyframes skeleton {
+  0%,
+  100% {
+    background-image: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  }
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton {
+  /* Limit the shimmer so it won't keep showing through transparent images. */
+  animation: skeleton 2s 2 cubic-bezier(0.4, 0, 0.2, 1);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation-timing-function: step-end;
+  }
+}
