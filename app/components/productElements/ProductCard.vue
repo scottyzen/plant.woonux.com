@@ -2,12 +2,13 @@
 import type { Product } from '#types/gql';
 
 const props = defineProps({ node: { type: Object as PropType<Product>, required: true }, index: { type: Number, default: 0 } });
+const { storeSettings } = useAppConfig();
 const productUrl = computed(() => `/product/${decodeURIComponent(props.node.slug || '')}`);
 const image = computed(() => props.node.image?.productCardSourceUrl || props.node.image?.sourceUrl || '/images/placeholder.jpg');
 </script>
 
 <template>
-  <article class="group relative min-w-0 rounded-2xl bg-white p-2">
+  <article class="group relative min-w-0 rounded-2xl bg-white p-2" :class="{ 'flex flex-col': storeSettings.showQuickAdd }">
     <NuxtLink :to="productUrl" class="relative block aspect-square overflow-hidden rounded-xl bg-[#f5f6f1]">
       <SaleBadge :node class="absolute left-3 top-3" />
       <NuxtImg
@@ -29,5 +30,6 @@ const image = computed(() => props.node.image?.productCardSourceUrl || props.nod
         :sale-price="node.salePrice ?? undefined"
         :regular-price="node.regularPrice ?? undefined" />
     </div>
+    <LazyProductQuickAdd v-if="storeSettings.showQuickAdd" :product="node" :product-link="productUrl" />
   </article>
 </template>

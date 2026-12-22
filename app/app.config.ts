@@ -1,4 +1,5 @@
 export default defineAppConfig({
+  storeSettings: { showQuickAdd: true },
   siteName: 'Plantivo',
   shortDescription: 'Thoughtfully chosen plants for happier spaces.',
   description: 'Plantivo brings easy-care indoor plants and simple advice to every kind of home.',
