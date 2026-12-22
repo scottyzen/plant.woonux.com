@@ -8,6 +8,8 @@ WooNuxt is a modern, fast, and SEO-friendly front-end for WooCommerce. Built on 
 
 The primary live demo is [demo.woonuxt.com](https://demo.woonuxt.com/).
 
+Need help getting WooNuxt running for a client store? [See setup and launch services](https://woonuxt.com/launch).
+
 | Other live examples | URL                            |
 | ------------------- | ------------------------------ |
 | Vercel              | https://woonuxt-v3.vercel.app/ |
@@ -49,6 +51,8 @@ npm run dev
 ```
 
 `npm run dev` binds to localhost only. Use `npm run dev:host` to expose the dev server on your network (for example to test on a phone); Nuxt warns in that mode because the dev server has no authentication.
+
+Dependency installation does not require store settings. If you want to run `npm run lint` before starting the dev server, configure `.env` and run `npx nuxt prepare` first.
 
 `woonuxt_base/` is the parent Nuxt layer that provides WooNuxt's storefront; it is not a separately runnable package. Add custom pages, components, and configuration in the root project as a child layer.
 
