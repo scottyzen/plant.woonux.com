@@ -1,4 +1,4 @@
-import type { AddToCartInput, ApiResponse, Cart, Customer, PaymentGateways, ProductDetail, SimpleProduct, Variation } from '#types/gql';
+import type { AddToCartInput, ApiResponse, Cart, Customer, PaymentGateways, Product, SimpleProduct, Variation } from '#types/gql';
 import { createEmptyCart, WOO_SESSION_KEY } from '#constants';
 import type { GetCartQuery, GetCartSummaryQuery } from '#gql/default';
 
@@ -21,6 +21,7 @@ export function useCart() {
   const cart = useState<Cart | null>('cart', () => null);
   const isShowingCart = useState<boolean>('isShowingCart', () => false);
   const isUpdatingCart = useState<boolean>('isUpdatingCart', () => false);
+  const pendingShippingUpdates = useState<number>('checkout:pendingShippingUpdates', () => 0);
   const isAddingToCart = useState<boolean>('isAddingToCart', () => false);
   const isUpdatingCoupon = useState<boolean>('isUpdatingCoupon', () => false);
   const optimisticPendingMutations = useState<number>('optimisticPendingMutations', () => 0);
@@ -35,7 +36,7 @@ export function useCart() {
   type CartNode = NonNullable<NonNullable<Cart['contents']>['nodes']>[number];
   type CartItem = CartNode & { key: string };
   type OptimisticAddPayload = {
-    product: ProductDetail;
+    product: Product;
     variation?: Variation | null;
   };
 
@@ -50,7 +51,7 @@ export function useCart() {
 
   const createOptimisticKey = (): string => `optimistic:${Date.now()}:${crypto.randomUUID()}`;
 
-  const buildOptimisticProductNode = (product: ProductDetail) => ({
+  const buildOptimisticProductNode = (product: Product) => ({
     name: product.name,
     slug: product.slug,
     databaseId: product.databaseId,
@@ -240,12 +241,23 @@ export function useCart() {
   };
 
   const applyCartSnapshot = (payload: CartQueryPayload): void => {
-    const { updateCustomer, updateLoginClients } = useAuth();
+    const { customer: liveCustomer, updateCustomer, updateLoginClients } = useAuth();
     const { cart, customer, viewer, paymentGateways, loginClients } = payload;
     const hasKey = (key: keyof CartQueryPayload) => Object.hasOwn(payload, key);
 
     if (hasKey('cart')) updateCart(cart ?? null);
-    if (customer) updateCustomer(customer);
+    if (customer) {
+      // Keep edits made while checkout recalculates shipping, not on ordinary cart refreshes.
+      updateCustomer(
+        pendingShippingUpdates.value > 0
+          ? {
+              ...customer,
+              billing: liveCustomer.value?.billing ?? customer.billing,
+              shipping: liveCustomer.value?.shipping ?? customer.shipping,
+            }
+          : customer,
+      );
+    }
     if (!customer?.sessionToken && viewer?.wooSessionToken) syncWooSession(viewer.wooSessionToken);
 
     if (paymentGateways) updatePaymentGateways(paymentGateways);
@@ -610,7 +622,7 @@ export function useCart() {
   });
 
   // Unified cart mutation state for optimistic and non-optimistic flows.
-  const isCartMutating = computed(() => isUpdatingCart.value || isUpdatingCoupon.value || optimisticPendingMutations.value > 0);
+  const isCartMutating = computed(() => isUpdatingCart.value || isUpdatingCoupon.value || optimisticPendingMutations.value > 0 || pendingShippingUpdates.value > 0);
 
   // Check if the billing address is enabled
   const isBillingAddressEnabled = computed(() => (storeSettings.hideBillingAddressForVirtualProducts ? !allProductsAreVirtual.value : true));
@@ -620,6 +632,7 @@ export function useCart() {
     isShowingCart,
     isUpdatingCart,
     isCartMutating,
+    pendingShippingUpdates,
     isAddingToCart,
     cartError,
     isUpdatingCoupon,
