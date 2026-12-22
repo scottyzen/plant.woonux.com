@@ -17,7 +17,7 @@ const image = computed(() => props.node.image?.productCardSourceUrl || props.nod
         width="400"
         height="400"
         :preload="index === 0"
-        class="size-full object-cover object-center transition duration-500 group-hover:scale-105" />
+        class="size-full object-cover object-center transition duration-500 group-hover:scale-105 skeleton" />
     </NuxtLink>
     <div class="px-2 pb-2 pt-4">
       <div class="mb-1 flex items-center justify-between gap-2">
