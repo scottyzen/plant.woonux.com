@@ -19,6 +19,7 @@ export function useCart() {
 
   const sessionRevision = useState<number>('woonuxt:sessionRevision', () => 0);
   const cart = useState<Cart | null>('cart', () => null);
+  const cartError = useState('cartError', () => '');
   const isShowingCart = useState<boolean>('isShowingCart', () => false);
   const isUpdatingCart = useState<boolean>('isUpdatingCart', () => false);
   const pendingShippingUpdates = useState<number>('checkout:pendingShippingUpdates', () => 0);
@@ -27,7 +28,6 @@ export function useCart() {
   const optimisticPendingMutations = useState<number>('optimisticPendingMutations', () => 0);
   const optimisticServerCart = useState<Cart | null>('optimisticServerCart', () => null);
   const optimisticHadError = useState<boolean>('optimisticHadError', () => false);
-  const cartError = useState<string | null>('cartError', () => null);
   const cartItemCount = useState<number>('cartItemCount', () => 0);
   const paymentGateways = useState<PaymentGateways | null>('paymentGateways', () => null);
   const { getDomain, getErrorContext, getErrorMessage, getSessionCookieOptions } = useHelpers();
@@ -182,17 +182,8 @@ export function useCart() {
     }
   };
 
-  // WooCommerce error messages can contain HTML (e.g. a "View cart" link).
-  const toPlainText = (message?: string): string =>
-    (message ?? 'Could not update the cart.')
-      .replace(/<[^>]*>/g, '')
-      .replace(/&mdash;/g, '—')
-      .replace(/&amp;/g, '&')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .replace(/\s*View cart$/, '');
-
   const enqueueCartMutation = (fn: () => Promise<Cart | null>, optimistic: boolean): Promise<void> => {
+    cartError.value = '';
     const run = cartMutationQueue
       .catch(() => {})
       .then(async () => {
@@ -204,9 +195,14 @@ export function useCart() {
             cart.value = nextCart;
           }
         } catch (error: unknown) {
-          const errorMsg = getErrorMessage(error);
-          console.error('Error updating cart:', errorMsg);
-          cartError.value = toPlainText(errorMsg);
+          const message = getErrorMessage(error);
+          if (import.meta.client) {
+            // WooCommerce notices include HTML entities and a link to the WordPress cart.
+            const notice = document.createElement('template');
+            if (error && typeof error === 'object' && 'gqlErrors' in error) notice.innerHTML = message ?? '';
+            notice.content.querySelector('a.wc-forward')?.remove();
+            cartError.value = notice.content.textContent?.trim() || nuxtApp.$i18n.t('error.general');
+          }
           if (optimistic) optimisticHadError.value = true;
           throw error;
         }
@@ -443,7 +439,6 @@ export function useCart() {
 
   // add an item to the cart
   async function addToCart(input: AddToCartInput, optimistic?: OptimisticAddPayload): Promise<void> {
-    cartError.value = null;
     isAddingToCart.value = true;
     const quantity = normalizeQuantity(input.quantity);
     // cartMode controls whether we update UI immediately or wait for server confirmation.
@@ -487,8 +482,7 @@ export function useCart() {
       // Auto open the cart when an item is added to the cart if the setting is enabled
       if (!canOptimistic && storeSettings.autoOpenCart && !isShowingCart.value) toggleCart(true);
     } catch (error: unknown) {
-      const errorMsg = getErrorMessage(error);
-      console.error('Error adding to cart:', errorMsg);
+      if (!cartError.value) console.error('Error adding to cart:', getErrorMessage(error));
     } finally {
       isAddingToCart.value = false;
       if (!canOptimistic) isUpdatingCart.value = false;
@@ -631,12 +625,12 @@ export function useCart() {
 
   return {
     cart,
+    cartError,
     isShowingCart,
     isUpdatingCart,
     isCartMutating,
     pendingShippingUpdates,
     isAddingToCart,
-    cartError,
     isUpdatingCoupon,
     optimisticPendingMutations,
     cartItemCount,
